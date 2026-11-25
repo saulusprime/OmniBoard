@@ -6,6 +6,10 @@ percorsi noti + override con la variabile ``GIF_FONT``); se nessun font copre i
 glifi si ripiega sulle LETTERE (K Q R B N P — sempre leggibili). Dama e Forza 4
 sono disegnate come dischi (niente font), il Tris con X/O testuali.
 
+Layout ``"quadrants"`` (Filetto 3D, attributo ``board_layout`` del gioco): l'8×8
+è diviso in quattro quadranti 4×4, uno per livello — stacco fra i quadranti,
+tinta per livello, linee di griglia ed etichetta L1…L4, come la vista a piani.
+
 Il backgammon non è supportato (griglia non quadrata, barra/uscite): 400.
 """
 
@@ -22,6 +26,10 @@ _BG = (58, 36, 19)
 _WHITE_PIECE, _BLACK_PIECE = (247, 241, 227), (43, 31, 20)
 
 _CELL = 56  # lato di una casella in pixel
+_QGAP = 6  # stacco fra i quadranti del layout "quadrants"
+# Tinte dei quattro livelli del layout "quadrants" (le stesse famiglie della vista
+# a piani, schiarite per restare distinguibili nella palette ridotta della GIF).
+_LEVEL_TINT = ((43, 53, 67), (47, 52, 78), (40, 62, 52), (68, 56, 42))
 _FRAME_MS = 700  # durata di ogni fotogramma
 _LAST_MS = 3000  # l'ultimo fotogramma resta a lungo (posizione finale)
 
@@ -72,19 +80,35 @@ def supported(move_type: str) -> bool:
     return move_type in {"chess", "draughts", "cell", "column"}
 
 
-def _draw_board(board: list, rows: int, cols: int, move_type: str, font_pack) -> Image.Image:
+def _draw_board(
+    board: list, rows: int, cols: int, move_type: str, font_pack, layout: str | None = None
+) -> Image.Image:
     font, has_glyphs, small = font_pack
-    img = Image.new("RGB", (cols * _CELL + 16, rows * _CELL + 16), _BG)
+    quads = layout == "quadrants"
+    gap = _QGAP if quads else 0
+    img = Image.new("RGB", (cols * _CELL + 16 + gap, rows * _CELL + 16 + gap), _BG)
     d = ImageDraw.Draw(img)
+    tiny = font.font_variant(size=12) if (quads and font) else ImageFont.load_default()
     for r in range(rows):
         for c in range(cols):
-            x0, y0 = 8 + c * _CELL, 8 + r * _CELL
+            x0 = 8 + c * _CELL + (gap if c >= cols // 2 else 0)
+            y0 = 8 + r * _CELL + (gap if r >= rows // 2 else 0)
             dark = (r + c) % 2 == 1
-            if move_type in ("chess", "draughts"):
-                color = _DARK if dark else _LIGHT
+            if quads:
+                level = (r // (rows // 2)) * 2 + c // (cols // 2)
+                # Casella rientrata di 1px: il fondo fa da linea di griglia.
+                d.rectangle(
+                    [x0 + 1, y0 + 1, x0 + _CELL - 2, y0 + _CELL - 2], fill=_LEVEL_TINT[level]
+                )
+                if r % (rows // 2) == 0 and c % (cols // 2) == 0:
+                    d.text((x0 + 4, y0 + 3), f"L{level + 1}", font=tiny, fill=(154, 164, 175))
+            elif move_type in ("chess", "draughts"):
+                d.rectangle(
+                    [x0, y0, x0 + _CELL - 1, y0 + _CELL - 1], fill=_DARK if dark else _LIGHT
+                )
             else:
                 color = (43, 53, 67) if move_type == "cell" else (22, 29, 38)
-            d.rectangle([x0, y0, x0 + _CELL - 1, y0 + _CELL - 1], fill=color)
+                d.rectangle([x0, y0, x0 + _CELL - 1, y0 + _CELL - 1], fill=color)
             sym = board[r * cols + c]
             if not sym:
                 continue
@@ -136,22 +160,26 @@ def _draw_board(board: list, rows: int, cols: int, move_type: str, font_pack) ->
     return img
 
 
-def render_png(board: list, rows: int, cols: int, move_type: str) -> bytes:
+def render_png(
+    board: list, rows: int, cols: int, move_type: str, layout: str | None = None
+) -> bytes:
     """PNG di una SINGOLA posizione (lo «screenshot» delle mosse geniali)."""
     font, has_glyphs = _load_font(int(_CELL * 0.78))
     small = font.font_variant(size=int(_CELL * 0.6)) if font else None
-    img = _draw_board(board, rows, cols, move_type, (font, has_glyphs, small))
+    img = _draw_board(board, rows, cols, move_type, (font, has_glyphs, small), layout)
     out = io.BytesIO()
     img.save(out, format="PNG")
     return out.getvalue()
 
 
-def render(boards: list[list], rows: int, cols: int, move_type: str) -> bytes:
+def render(
+    boards: list[list], rows: int, cols: int, move_type: str, layout: str | None = None
+) -> bytes:
     """GIF animata dalla sequenza di posizioni (una per semimossa, iniziale inclusa)."""
     font, has_glyphs = _load_font(int(_CELL * 0.78))
     small = font.font_variant(size=int(_CELL * 0.6)) if font else None
     pack = (font, has_glyphs, small)
-    frames = [_draw_board(b, rows, cols, move_type, pack) for b in boards]
+    frames = [_draw_board(b, rows, cols, move_type, pack, layout) for b in boards]
     out = io.BytesIO()
     durations = [_FRAME_MS] * len(frames)
     durations[-1] = _LAST_MS

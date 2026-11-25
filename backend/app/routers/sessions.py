@@ -443,7 +443,9 @@ def board_png(session_id: int, ply: int = 0, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail=_("Export GIF non supportato per questo gioco"))
     if not (0 <= ply < len(boards)):
         raise HTTPException(status_code=400, detail=_("Semimossa inesistente"))
-    png = gifexport.render_png(boards[ply], game.rows, game.cols, game.move_type)
+    png = gifexport.render_png(
+        boards[ply], game.rows, game.cols, game.move_type, getattr(game, "board_layout", None)
+    )
     return Response(
         content=png,
         media_type="image/png",
@@ -692,7 +694,9 @@ def export_gif(session_id: int, db: Session = Depends(get_db)):
     game, boards = _replay_boards(session)
     if not gifexport.supported(game.move_type):
         raise HTTPException(status_code=400, detail=_("Export GIF non supportato per questo gioco"))
-    data = gifexport.render(boards, game.rows, game.cols, game.move_type)
+    data = gifexport.render(
+        boards, game.rows, game.cols, game.move_type, getattr(game, "board_layout", None)
+    )
     return Response(
         content=data,
         media_type="image/gif",

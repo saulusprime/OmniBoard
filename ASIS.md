@@ -197,7 +197,24 @@
   cinquina/blocco/doppia minaccia, valutazione a finestre di 5 con delta
   incrementale, approfondimento iterativo). Dischi/pietre ●○ anche nella GIF;
   celle legali via `legal_moves` nel client (le altre disabilitate). Del gruppo
-  originario resta il Filetto 3D (in TODO).
+  originario restava il Filetto 3D (fatto: voce sotto).
+- [x] **Filetto 3D (4×4×4) con vista 3D nel browser** (2026-11-24): ottavo gioco,
+  `engine/tictactoe3d/` — geometria del cubo (**76 linee**, indice di cella =
+  posizione in un 8×8 a QUADRANTI, un livello per quadrante, così la vista a piani è
+  una normale griglia), notazione `L2:b3`, **motore dedicato** (linea in una, blocco
+  forzato, forchette; il blocco obbligato NON consuma profondità → le sequenze di
+  minacce si leggono fino in fondo; vince tutte le partite contro il caso). Frontend:
+  **vista 3D con three.js 0.187.0 vendorizzato** (`static/web/vendor/`, MIT,
+  integrità npm verificata, caricato via import map SOLO in questa pagina) come
+  strato VISIVO che rispecchia la griglia HTML: la pagina pubblica lo stato
+  (`window.OmniBoard` + evento `omniboard:board`), il clic nella scena preme il
+  bottone della cella (stessi controlli). X = croce, O = anello (forme, non solo
+  colori), anteprima al passaggio, ultima mossa, asta sulla linea vincente,
+  disegno solo su richiesta, niente animazioni con «riduci movimento». La griglia
+  resta accessibile (nascosta solo alla vista), il fuoco da tastiera ha un cursore
+  3D, PagSu/PagGiù cambiano livello; vista a piani a quadranti (tinte + etichette
+  L1–L4) anche per spettatori e GIF. Verificato in Chrome headless (WebGL software):
+  clic → mossa → risposta IA, tastiera, interruttore, telefono 390px.
 
 ## Istruzione guidata (tutorial) + voce sintetica
 

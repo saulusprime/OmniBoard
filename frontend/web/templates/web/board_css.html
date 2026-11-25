@@ -202,6 +202,23 @@ lezioni del tutorial (learn_lesson.html). Un solo posto da mantenere.{% endcomme
                -webkit-text-stroke:1.5px #23282e; paint-order:stroke fill; }
   .gmk-board .cell.o { color:#15181c;
                -webkit-text-stroke:1.5px rgba(255,246,224,.35); paint-order:stroke fill; }
+  /* ----- Filetto 3D, vista a piani: quattro quadranti 4×4, uno per livello -----
+     Ogni livello ha una sua tinta e un'etichetta (L1…L4) nell'angolo; i margini
+     interni staccano i quadranti senza spostare le tracce della griglia (le
+     coordinate a lato restano allineate). */
+  .t3d-board .cell { position:relative; }
+  .t3d-board .cell.lv0 { background:#111a23; }
+  .t3d-board .cell.lv1 { background:#151b29; }
+  .t3d-board .cell.lv2 { background:#14201b; }
+  .t3d-board .cell.lv3 { background:#211c16; }
+  .t3d-board .cell.q-r { margin-right:4px; }
+  .t3d-board .cell.q-l { margin-left:4px; }
+  .t3d-board .cell.q-b { margin-bottom:4px; }
+  .t3d-board .cell.q-t { margin-top:4px; }
+  .t3d-board .cell[data-lv]::before { content:attr(data-lv); position:absolute; top:2px;
+               left:3px; font-size:9px; font-weight:600; line-height:1; color:var(--muted);
+               pointer-events:none; z-index:1; padding:1px 2px; border-radius:3px;
+               background:rgba(15,20,25,.85); }  /* leggibile anche sopra la pedina */
   /* ----- Tavolo classico del Backgammon (non tematizzabile: è "quello originale") -----
      Punte triangolari alternate disegnate come SVG di sfondo (il testo delle pedine
      resta sempre sopra), campo in legno, barra e uscite dedicate. */
@@ -245,6 +262,11 @@ lezioni del tutorial (learn_lesson.html). Un solo posto da mantenere.{% endcomme
       for (let v = from; from <= to ? v <= to : v >= to; v += from <= to ? 1 : -1) out.push(String(v));
       return out;
     };
+    if (gameCode === "tictactoe3d") {
+      // Quattro quadranti 4×4 (uno per livello): a-d e 1-4 ripetuti per quadrante.
+      const files = [...letters(4), ...letters(4)], ranks = [...numbers(1, 4), ...numbers(1, 4)];
+      return { top: files, bottom: files, left: ranks, right: ranks };
+    }
     if (gameCode === "othello" || gameCode === "gomoku" || gameCode === "tictactoe") {
       // Notazione a1..: lettere di colonna, righe numerate DALL'ALTO.
       const files = letters(cols), ranks = numbers(1, rows);
@@ -264,6 +286,25 @@ lezioni del tutorial (learn_lesson.html). Un solo posto da mantenere.{% endcomme
       };
     }
     return null;
+  }
+
+  // Filetto 3D: la vista a piani è un 8×8 a QUADRANTI, un livello 4×4 per
+  // quadrante (L1 in alto a sinistra, L2 a destra, L3 e L4 sotto: la stessa
+  // geometria di engine/tictactoe3d/geometry.py). Ritorna [livello, riga, colonna].
+  function t3dCoords(i) {
+    const gr = Math.floor(i / 8), gc = i % 8;
+    return [Math.floor(gr / 4) * 2 + Math.floor(gc / 4), gr % 4, gc % 4];
+  }
+
+  // Tinta del livello, stacco fra i quadranti ed etichetta L1…L4 nell'angolo.
+  function t3dDecorate(el, i) {
+    const [z, r, c] = t3dCoords(i);
+    el.classList.add("lv" + z);
+    if (c === 3 && z % 2 === 0) el.classList.add("q-r");
+    if (c === 0 && z % 2 === 1) el.classList.add("q-l");
+    if (r === 3 && z < 2) el.classList.add("q-b");
+    if (r === 0 && z >= 2) el.classList.add("q-t");
+    if (r === 0 && c === 0) el.dataset.lv = "L" + (z + 1);
   }
 
   // gap/inset: geometria del tavoliere (gap fra le celle; bordo+padding del

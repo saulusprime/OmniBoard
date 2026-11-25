@@ -521,6 +521,88 @@ def test_play_page_ships_othello_and_gomoku_boards(monkeypatch):
     assert "gameCoords" in html  # coordinate anche per lo spettatore
 
 
+def _t3d_session(game_code="tictactoe3d"):
+    return {
+        "id": 43,
+        "game_code": game_code,
+        "game_name": "Filetto 3D",
+        "move_type": "cell",
+        "rows": 8,
+        "cols": 8,
+        "board": [None] * 64,
+        "status": "in_progress",
+        "winner": None,
+        "finish_reason": None,
+        "current": "x",
+        "clock": None,
+        "status_line": None,
+        "moves": [],
+        "legal_moves": list(range(64)),
+        "remote": False,
+        "players": {
+            "x": {"type": "human", "user_id": 1, "alias": "t3d_a"},
+            "o": {"type": "ai"},
+        },
+    }
+
+
+def test_play_page_ships_filetto3d_view_and_planes(monkeypatch):
+    """Il Filetto 3D porta la vista 3D (three.js vendorizzato via import map +
+    modulo statico) SOPRA la griglia a quadranti, che resta la fonte di verità:
+    la pagina pubblica lo stato per la vista e l'interruttore parte nascosto
+    (lo mostra il modulo solo se c'è WebGL)."""
+    import web.api_client as api
+
+    monkeypatch.setattr(api, "get_session", lambda sid: _t3d_session())
+    monkeypatch.setattr(api, "get_config", lambda: {})
+    html = Client().get("/partite/43/", SERVER_NAME="localhost").content.decode()
+    assert '<script type="importmap">' in html
+    assert "/static/web/vendor/three-0.187.0/three.module.js" in html
+    assert "/static/web/board3d/filetto3d.js" in html and "mountFiletto3D" in html
+    assert 'id="btn-3d" type="button" hidden aria-pressed="false"' in html
+    assert 'id="board3d" hidden' in html
+    # Vista a piani accessibile: quadranti decorati, nomi delle celle per gli
+    # screen reader ("livello 2, b3") e PagSu/PagGiù fra i livelli.
+    assert "t3d-board" in html and "t3dDecorate" in html
+    assert '"level": "livello"' in html
+    assert "PageUp" in html
+    # La pagina pubblica lo stato per le viste che la rispecchiano.
+    assert "omniboard:board" in html and "window.OmniBoard" in html
+    html = Client().get("/partite/43/guarda/", SERVER_NAME="localhost").content.decode()
+    assert "t3dDecorate" in html  # lo spettatore vede gli stessi quadranti
+
+
+def test_three_js_is_loaded_only_for_the_3d_game(monkeypatch):
+    import web.api_client as api
+
+    monkeypatch.setattr(api, "get_session", lambda sid: _t3d_session("tictactoe"))
+    monkeypatch.setattr(api, "get_config", lambda: {})
+    html = Client().get("/partite/43/", SERVER_NAME="localhost").content.decode()
+    assert "importmap" not in html and "filetto3d.js" not in html
+    assert 'id="btn-3d"' not in html
+
+
+def test_vendored_three_js_and_3d_module_are_served_as_static_files():
+    """I file della vista 3D esistono dove l'import map li cerca (static della app
+    web) con licenza e nota di provenienza accanto."""
+    from django.contrib.staticfiles import finders
+
+    for path in (
+        "web/vendor/three-0.187.0/three.module.js",
+        "web/vendor/three-0.187.0/three.core.js",
+        "web/vendor/three-0.187.0/addons/controls/OrbitControls.js",
+        "web/vendor/three-0.187.0/LICENSE",
+        "web/vendor/three-0.187.0/VENDOR.md",
+        "web/board3d/filetto3d.js",
+    ):
+        assert finders.find(path), path
+    module = open(finders.find("web/board3d/filetto3d.js"), encoding="utf-8").read()
+    # Il modulo importa solo dai nomi mappati dall'import map, mai da CDN.
+    assert 'from "three"' in module
+    assert 'from "three/addons/controls/OrbitControls.js"' in module
+    assert "http://" not in module and "https://" not in module
+
+
 def test_navbar_has_five_areas_and_no_flat_admin():
     """La navbar è a 5 AREE con menu a discesa (modello chess.com): Gioca,
     Puzzle, Impara, Guarda, Community; Admin non è più una voce di primo

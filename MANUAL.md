@@ -4,7 +4,7 @@
 > Ogni nuovo gioco aggiunto alla piattaforma va documentato qui seguendo il
 > [modello per nuovi giochi](#modello-per-nuovi-giochi).
 >
-> **Ultimo aggiornamento:** 2026-08-06
+> **Ultimo aggiornamento:** 2026-11-24
 
 ---
 
@@ -19,6 +19,7 @@
   - [Forza 4](#forza-4)
   - [Othello](#othello)
   - [Gomoku](#gomoku)
+  - [Filetto 3D](#filetto-3d)
 - [Modello per nuovi giochi](#modello-per-nuovi-giochi)
 
 ---
@@ -807,6 +808,45 @@ tastiera: frecce e Invio, come tutti i giochi); il goban ha le **coordinate a1-o
 (righe numerate dall'alto) come nel log delle mosse. Contro l'IA risponde il **motore
 dedicato**: ricerca sui candidati vicini alle pietre con tattica esatta (cinquina
 immediata, blocco forzato, doppie minacce), oppure il provider remoto se configurato.
+
+---
+
+## Filetto 3D
+
+**Giocatori:** 2 (X e O). **Tavoliere:** cubo di 4 livelli 4×4 (64 celle).
+**Obiettivo:** occupare per primo una delle **76 linee** di quattro celle del cubo.
+
+### Regole
+- **X muove per primo**. A turno si posa il proprio simbolo in una cella libera di
+  **qualunque livello**: non c'è gravità, le pedine non cadono.
+- Le linee vincenti sono 76: le righe e le colonne di ogni livello, i **pilastri**
+  verticali (la stessa cella sui quattro livelli), le diagonali di ogni piano
+  (orizzontale o verticale) e le **4 diagonali del cubo** da angolo ad angolo.
+- Cubo pieno senza linee = **patta**. Con gioco perfetto vince chi inizia (il gioco è
+  risolto), ma trovare la strada è tutt'altro che banale.
+
+### Come giocarci nell'app
+Dal menu **Gioca** scegli **Filetto 3D** e imposta i due lati. Le celle si chiamano
+come nel log delle mosse: **L2:b3** = livello 2, colonna b, riga 3 (righe numerate
+dall'alto, L1 è il livello più basso).
+
+- **Vista 3D** (predefinita): il cubo è disegnato come quattro lastre di vetro
+  sovrapposte. **Trascina** per ruotarlo, **rotella** o **due dita** per lo zoom,
+  **clic** su una cella per giocare; passando col puntatore vedi in trasparenza dove
+  finirà la pedina. X è una croce bianca, O un anello dorato (forme diverse, non solo
+  colori); l'anello azzurro segna l'ultima mossa, un'asta luminosa la linea vincente.
+- **Vista a piani**: il pulsante **🧊 Vista 3D** la alterna con la vista 3D (la scelta
+  resta memorizzata nel browser). I quattro livelli sono affiancati come quadranti di un
+  8×8 — L1 in alto a sinistra, L2 a destra, L3 e L4 sotto — ciascuno con la sua tinta e
+  l'etichetta nell'angolo. Se il browser non supporta WebGL c'è solo questa vista.
+- **Tastiera** (in entrambe le viste): frecce per muoversi, **PagSu/PagGiù** per
+  passare alla stessa cella del livello sopra o sotto, Invio per giocare. Nella vista
+  3D la cella col fuoco è cerchiata d'oro; gli screen reader leggono «livello 2, b3».
+
+Contro l'IA risponde il **motore dedicato** (tattica delle minacce: linea in una,
+blocco forzato, forchette, con le sequenze forzate lette fino in fondo), oppure il
+provider remoto se configurato. Spettatori, replay ed export GIF usano la vista a
+piani (la GIF divide i quattro livelli come i quadranti dell'app).
 
 ---
 

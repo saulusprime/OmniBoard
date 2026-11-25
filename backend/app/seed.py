@@ -14,6 +14,7 @@ DEFAULT_GAMES = [
     {"code": "backgammon", "name": "Backgammon", "is_stochastic": True},
     {"code": "othello", "name": "Othello", "is_stochastic": False},
     {"code": "gomoku", "name": "Gomoku", "is_stochastic": False},
+    {"code": "tictactoe3d", "name": "Filetto 3D", "is_stochastic": False},
 ]
 
 

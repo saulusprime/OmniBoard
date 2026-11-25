@@ -1,5 +1,5 @@
 {% extends "web/base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{{ s.game_name }} — partita {{ s.id }}{% endblock %}
 {% block content %}
 {% include "web/board_css.html" %}
@@ -34,6 +34,14 @@
   #commentary { max-height:150px; overflow:auto; margin:0 0 12px; padding:0;
                 list-style:none; font-size:.85rem; }
   #commentary li { padding:4px 6px; border-bottom:1px solid var(--line); }
+  /* Vista 3D (Filetto 3D): la tela sostituisce alla VISTA la griglia, che resta
+     nell'albero di accessibilità e riceve il fuoco (classe vh, mai display:none). */
+  /* Larghezza: stesso contorno stimato da fitCellPx (80px fra card e margini). */
+  #board3d { width:min(540px, calc(100vw - 80px)); margin:8px 0 0; }
+  #board3d canvas { display:block; width:100%; border-radius:10px; touch-action:none;
+                    background:radial-gradient(ellipse at 50% 35%, #1d2835, #0f1419 75%); }
+  .vh { position:absolute !important; width:1px; height:1px; overflow:hidden;
+        clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap; }
   @media (max-width: 700px) {
     .play { gap:14px; }
     .side { min-width:100%; }
@@ -65,6 +73,15 @@
       <div id="opening" class="muted"></div>
       <div id="statusline" class="muted" aria-live="polite"></div>
       <div id="boardarea"></div>
+      {% if s.game_code == 'tictactoe3d' %}
+      <div id="board3d" hidden></div>
+      <p id="board3d-help" class="muted" hidden style="font-size:.85rem; margin:4px 0 0;">
+        {% trans "Trascina per ruotare, rotella o due dita per lo zoom, clic su una cella per giocare." %}
+      </p>
+      <p class="muted" style="font-size:.85rem; margin:4px 0 0;">
+        {% trans "Livelli L1–L4 (L1 è il più basso). Da tastiera: frecce per muoversi, PagSu/PagGiù per cambiare livello." %}
+      </p>
+      {% endif %}
       <div id="captured" class="captured muted" style="display:none;"></div>
       <div id="thinking" role="status" aria-live="polite">{% trans "L'IA sta pensando…" %}</div>
       <p style="margin:8px 0 0;">
@@ -72,6 +89,11 @@
                 style="padding:4px 12px; font-size:.85rem;">💡 {% trans "Suggerimento" %}</button>
         <button class="btn secondary" id="btn-flip" type="button" style="padding:4px 12px;
                 font-size:.85rem; display:none;" title="Ruota la scacchiera">🔄 {% trans "Ruota" %}</button>
+        {% if s.game_code == 'tictactoe3d' %}
+        {# Compare solo se il browser ha WebGL (lo mostra il modulo 3D). #}
+        <button class="btn secondary" id="btn-3d" type="button" hidden aria-pressed="false"
+                style="padding:4px 12px; font-size:.85rem;">🧊 {% trans "Vista 3D" %}</button>
+        {% endif %}
         <button class="btn secondary" id="btn-draw" type="button"
                 style="padding:4px 12px; font-size:.85rem;">½ {% trans "Offri patta" %}</button>
         <button class="btn secondary" id="btn-resign" type="button"
@@ -164,6 +186,7 @@
   const O_AI = {% if s.players.o.type != 'human' %}true{% else %}false{% endif %};
 
   const rows = SESSION.rows, cols = SESSION.cols, moveType = SESSION.move_type;
+  const IS_T3D = SESSION.game_code === "tictactoe3d";  // Filetto 3D: griglia a quadranti
   // ----- Partita a distanza: questo client comanda SOLO il lato del giocatore
   // loggato (MY_SIDE); chi non è dei due (spettatore) guarda e basta. Il server
   // resta l'autorità: ogni mossa remota viaggia col token e viene verificata.
@@ -186,7 +209,7 @@
   // Contorno extra del gioco: tavoliere del Forza 4 (bordo+padding+gap) o
   // strisce di coordinate laterali (Othello/Gomoku/Tris: 2×26px + cornice).
   const FIT_EXTRA = moveType === "column" ? 44
-    : ["othello", "gomoku", "tictactoe"].includes(SESSION.game_code) ? 76 : 0;
+    : ["othello", "gomoku", "tictactoe", "tictactoe3d"].includes(SESSION.game_code) ? 76 : 0;
   let cellPx = fitCellPx(BASE_CELL, cols, FRAMED, FIT_EXTRA);  // adattivo: entra nel telefono
   // Dimensione dei pezzi rispetto alla casella (celle e flyer condividono il valore).
   const PIECE_SCALE = 0.83;
@@ -294,6 +317,19 @@
     // tabindex), le frecce spostano il fuoco seguendo la VISTA (rotazione
     // compresa); Invio/Spazio agiscono come il clic (bottoni nativi).
     grid.addEventListener("keydown", (ev) => {
+      // Filetto 3D: PagSu/PagGiù portano alla STESSA cella del livello sopra/sotto.
+      if (IS_T3D && (ev.key === "PageUp" || ev.key === "PageDown")) {
+        const el = document.activeElement;
+        if (!el || el.parentElement !== grid || el.dataset.bi === undefined) return;
+        ev.preventDefault();
+        const [z, r, c] = t3dCoords(Number(el.dataset.bi));
+        const nz = z + (ev.key === "PageUp" ? 1 : -1);
+        if (nz < 0 || nz > 3) return;
+        const gr = Math.floor(nz / 2) * 4 + r, gc = (nz % 2) * 4 + c;
+        const target = grid.children[gr * cols + gc];
+        el.tabIndex = -1; target.tabIndex = 0; target.focus();
+        return;
+      }
       if (!ev.key.startsWith("Arrow")) return;
       const el = document.activeElement;
       if (!el || el.parentElement !== grid || el.dataset.bi === undefined) return;
@@ -322,6 +358,7 @@
     if (moveType === "column") grid.classList.add("c4-board");
     if (SESSION.game_code === "othello") grid.classList.add("oth-board");
     if (SESSION.game_code === "gomoku") grid.classList.add("gmk-board");
+    if (IS_T3D) grid.classList.add("t3d-board");
     grid.style.gridTemplateColumns = `repeat(${cols}, ${cellPx}px)`;
     grid.style.gridTemplateRows = `repeat(${rows}, ${cellPx}px)`;
     for (let i = 0; i < rows * cols; i++) {
@@ -352,6 +389,7 @@
       }
       if (moveType === "draughts") el.classList.add(isDark(i) ? "dark" : "light");
       if (moveType === "chess") el.classList.add(isDark(i) ? "csq-d" : "csq-l");
+      if (IS_T3D) t3dDecorate(el, i);
       if (moveType === "backgammon") {
         // Tavolo originale: le 24 punte sono triangoli alternati (giù nella riga
         // alta, su in quella bassa); le colonne extra sono barra e uscita.
@@ -443,6 +481,11 @@
     if (moveType === "chess" || moveType === "draughts") {
       return String.fromCharCode(97 + c) + (rows - r);  // coordinate algebriche
     }
+    if (IS_T3D) {
+      // "livello 2, b3" — come la notazione del log (L2:b3).
+      const [lz, lr, lc] = t3dCoords(i);
+      return T.level + " " + (lz + 1) + ", " + String.fromCharCode(97 + lc) + (lr + 1);
+    }
     if (["othello", "gomoku", "tictactoe"].includes(SESSION.game_code)) {
       return String.fromCharCode(97 + c) + (r + 1);  // a1…: righe numerate dall'alto
     }
@@ -518,6 +561,29 @@
         b.disabled = status !== "in_progress" || board[idx(0, c)] !== null;
       });
     }
+    publishBoard();
+  }
+
+  // ----- Stato pubblicato per le viste alternative (vista 3D del Filetto 3D) -----
+  // La griglia resta la fonte di verità: chi disegna altrove la RISPECCHIA
+  // leggendo window.OmniBoard.snapshot e ascoltando "omniboard:board" (senza
+  // ascoltatori non succede nulla). Si pubblica a ogni ridisegno e a ogni
+  // cambio di stato (setStatus arriva DOPO il ridisegno della mossa).
+  window.OmniBoard = { animMs: ANIM_MS, snapshot: null };
+  function publishBoard() {
+    let rec;
+    if (pgReady && replayBoards) rec = replayAt > 0 ? lastMoves[replayAt - 1] : null;
+    else rec = lastMoves[lastMoves.length - 1] || null;
+    const snap = {
+      board: board.slice(),
+      legal: [...legalCells],
+      status: status,
+      current: current,
+      myTurn: status === "in_progress" && canAct() && !sideIsAi(current),
+      lastId: rec && rec.id !== undefined && rec.id !== null ? String(rec.id) : null,
+    };
+    window.OmniBoard.snapshot = snap;
+    window.dispatchEvent(new CustomEvent("omniboard:board", { detail: snap }));
   }
 
   let lastMoves = SESSION.moves || [];
@@ -954,6 +1020,7 @@
     const src = session.last_ai && session.last_ai.source;
     document.getElementById("aisource").textContent =
       src ? "Ultima mossa IA: " + (SOURCES[src] || "provider " + src) : "";
+    publishBoard();
   }
 
   let qualityTimer = null;
@@ -1458,4 +1525,15 @@
   maybeWatch(SESSION); // se all'apertura tocca all'IA (es. IA col Bianco), avvia il polling
 })();
 </script>
+{% if s.game_code == 'tictactoe3d' %}
+{# Vista 3D: three.js vendorizzato (static/web/vendor, v. VENDOR.md), caricato SOLO qui. #}
+<script type="importmap">
+{"imports": {"three": "{% static 'web/vendor/three-0.187.0/three.module.js' %}",
+             "three/addons/": "{% static 'web/vendor/three-0.187.0/addons/' %}"}}
+</script>
+<script type="module">
+  import { mountFiletto3D } from "{% static 'web/board3d/filetto3d.js' %}";
+  mountFiletto3D();
+</script>
+{% endif %}
 {% endblock %}

@@ -5,7 +5,7 @@
 > (che è il registro cronologico delle sessioni). Le decisioni rilevanti sono annotate come
 > *ADR* (Architecture Decision Record).
 >
-> **Ultimo aggiornamento:** 2026-11-15
+> **Ultimo aggiornamento:** 2026-11-24
 
 ---
 
@@ -321,6 +321,26 @@ combinatoriamente e non si sposa con la UI a selezione.
 dado per dado (`search_depth=1`) — expectiminimax in TODO. Nessun cambio schema DB.
 **Semplificazioni documentate:** niente tiro iniziale "un dado a testa", regola del dado
 maggiore, cubo del raddoppio, gammon/backgammon.
+
+### ADR-022 — Vista 3D come strato che rispecchia la griglia (three.js) — 2026-11-24
+
+**Contesto:** il Filetto 3D (4×4×4) chiede una resa 3D; il frontend è tutto HTML
+(griglie di bottoni con ARIA, tastiera, coordinate) senza build JS. Valutato e
+scartato Defold (client di gioco in Lua: avrebbe chiesto le regole duplicate o un
+client a parte, canvas opaco agli screen reader, licenza non OSI).
+**Decisione:** **three.js** (MIT) **vendorizzato** in `static/web/vendor/three-<ver>/`
+(integrità npm verificata, nessuna CDN, nessun bundler: import map nel template) e
+caricato SOLO nelle pagine con vista 3D. La vista 3D è uno **strato visivo**: la
+griglia HTML resta la fonte di verità per interazione e accessibilità (nascosta
+solo alla vista, mai `display:none`); play.html pubblica lo stato
+(`window.OmniBoard.snapshot` + evento `omniboard:board`) e il clic nella scena
+**preme il bottone** della cella. Nessuno stato di gioco nel modulo 3D.
+**Conseguenze:** niente regressioni sui tavolieri esistenti (play.html cambia di
+poche righe), riserva automatica senza WebGL, stessi controlli di legalità; il
+costo è il peso (~2,1 MB grezzi, compressione in produzione in TODO) e un
+secondo canale di disegno da tenere allineato (geometria delle celle duplicata in
+JS: `filetto3d.js` ↔ `engine/tictactoe3d/geometry.py`, coperta dai test della
+pagina e dalla verifica in browser).
 
 ## Traguardi
 
@@ -888,10 +908,16 @@ maggiore, cubo del raddoppio, gammon/backgammon.
   titolare («OmniBoard Project Contributors» → Paolo Pierno). Backup locale
   della storia vecchia in `backup-pre-rename` + `refs/original/`. Nessun
   codice toccato: 335 test invariati.
+- **2026-11-24** — **Filetto 3D + vista 3D nel browser** (ottavo gioco, ADR-022):
+  cubo 4×4×4 con 76 linee e indice di cella a quadranti (la vista a piani è una
+  normale griglia 8×8), motore dedicato delle minacce (blocco forzato senza costo
+  di profondità), three.js 0.187.0 vendorizzato come strato visivo sopra la
+  griglia accessibile, PagSu/PagGiù fra i livelli, GIF a quadranti. 352 test;
+  verifica end-to-end in Chrome headless con WebGL software.
 
 ## Questioni aperte
 
-> Aggiornate al 2026-11-15, tutte riportate anche in [TODO.md](./TODO.md) (le storiche — auth, notazione, ORM/Alembic, rendering
+> Aggiornate al 2026-11-24, tutte riportate anche in [TODO.md](./TODO.md) (le storiche — auth, notazione, ORM/Alembic, rendering
 > scacchiera — sono tutte RISOLTE: v. milestone sopra).
 
 - **Multi-processo/produzione**: SQLite→Postgres, coda mosse IA su SKIP LOCKED o

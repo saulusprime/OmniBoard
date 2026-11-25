@@ -7,8 +7,6 @@
 
 ## Giochi
 
-- [ ] **Filetto 3D** (4×4×4): richiede un tavoliere 3D dedicato nel frontend
-  (piani impilati o proiezione); Othello e Gomoku sono FATTI (v. ASIS.md).
 - [ ] Backgammon: affinamenti — tiro iniziale "un dado a testa", regola del dado
   maggiore obbligatorio, cubo del raddoppio, punteggi gammon/backgammon, IA
   expectiminimax (oggi greedy dado per dado).
@@ -16,6 +14,15 @@
 
 ## Frontend / UX
 
+- [ ] **Vista 3D — seguiti** (il Filetto 3D è FATTO, v. ASIS.md; l'impianto —
+  strato visivo che rispecchia la griglia via `omniboard:board` — è riusabile):
+  vista 3D anche nella pagina **spettatore/replay** (`watch.html` oggi mostra i
+  quadranti); **vista 3D facoltativa per scacchi e dama** (pezzi per rivoluzione di
+  un profilo, cavallo modellato a parte); nel Filetto 3D, **isolare un livello**
+  per cliccare con precisione da angolazioni strette.
+- [ ] **Compressione dei file statici in produzione** (gzip/brotli: WhiteNoise o
+  reverse proxy) — three.js vendorizzato pesa ~2,1 MB grezzi, ~420 KB compressi; il
+  pacchetto npm non ha più build minificate.
 - [ ] **Lingue oltre l'inglese** — l'infrastruttura è a dizionario unico
   (`catalog_en.py` + `lessons/catalog_en.py`): una terza lingua richiede di
   evolvere `i18n.py` (oggi it/en) e un catalogo nuovo per lingua.

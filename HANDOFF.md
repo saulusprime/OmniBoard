@@ -3,6 +3,75 @@
 > Registro cronologico di tutte le sessioni e delle operazioni compiute.
 > **La voce più recente è in cima.** Ogni voce descrive contesto, decisioni e modifiche.
 
+## 2026-11-24 — Filetto 3D (4×4×4) con vista 3D nel browser (ottavo gioco)
+
+**Richiesta (utente):** ragionare su grafica più ricca e 3D nel browser (dopo aver
+scartato Defold), poi «Direzione 2»: vero 3D con three.js, primo bersaglio il
+Filetto 3D del TODO.
+
+**Decisioni (ADR-022 in MEMORY):**
+
+- **La griglia HTML resta, il 3D la rispecchia.** Invece di riscrivere play.html
+  dietro un'interfaccia di disegno (piano iniziale), la vista 3D è uno strato
+  visivo: play.html pubblica lo stato a ogni ridisegno e a ogni `setStatus`
+  (`window.OmniBoard.snapshot` + evento `omniboard:board`), il modulo 3D lo
+  disegna e un clic nella scena chiama `.click()` sul bottone della cella →
+  stessi controlli di legalità, stessa mossa. Zero regressioni sugli altri giochi.
+- **Indice di cella = posizione in un 8×8 a QUADRANTI** (livello z nel quadrante
+  z: L1 alto-sinistra, L2 alto-destra, L3/L4 sotto): la vista a piani è una
+  normale griglia `rows×cols` e il codice generico di play.html/watch.html non
+  cambia. Il motore lavora in coordinate `(z, r, c)` tramite `geometry.py`.
+- **three.js 0.187.0 vendorizzato** (`frontend/web/static/web/vendor/three-0.187.0/`,
+  MIT): scaricato da npm in una cartella isolata, **integrità sha512 verificata**
+  col registro, copiati senza modifiche `three.module.js` + `three.core.js` +
+  `OrbitControls.js` + LICENSE, nota `VENDOR.md`. Il pacchetto npm non ha più build
+  minificate (2,1 MB grezzi, ~420 KB gzip): caricato SOLO nella pagina del Filetto
+  3D via import map. Compressione in produzione → TODO.
+
+**Cosa è stato fatto:**
+
+- **Motore** `engine/tictactoe3d/` (geometry/state/game/engine): 76 linee
+  (16 celle su 7 linee, 48 su 4), notazione `L2:b3`, `render_text` per le IA via
+  API con gli ID delle celle libere (non consecutivi in un livello). **Motore
+  dedicato** sul modello del Gomoku: linea in una, blocco forzato, forchetta
+  avversaria = persa, e il **blocco obbligato non consuma profondità**
+  (estensione: le catene di minacce si leggono fino alla forchetta). Prova:
+  10/10 vinte contro il caso con entrambi i colori; motore-vs-motore vince chi
+  inizia (coerente col gioco risolto).
+- **Registro + seed** (`tictactoe3d`, «Filetto 3D»): nessuna migrazione.
+- **Vista 3D** `static/web/board3d/filetto3d.js`: quattro lastre di vetro, pioli,
+  montanti, coordinate a-d/1-4 ed etichette L1–L4 (a metà del bordo destro della
+  propria lastra: sugli angoli la prospettiva ingannava); **X = croce, O = anello**
+  (forme diverse, non solo colori); anteprima al passaggio del puntatore, anello
+  azzurro sull'ultima mossa, asta sulla linea vincente, caduta animata della
+  pedina (no con «riduci movimento»); disegno **solo su richiesta**; clic
+  distinto dal trascinamento (≤6 px, <600 ms); bersagli del raycasting fuori dalla
+  scena disegnata; senza WebGL il bottone 🧊 non compare.
+- **play.html**: bottone «🧊 Vista 3D» (`aria-pressed`, preferenza in
+  localStorage, 3D predefinito), tela `aria-hidden`, griglia nascosta solo alla
+  vista (classe `vh`), **cursore 3D sul fuoco da tastiera**, **PagSu/PagGiù** fra
+  i livelli, nomi ARIA «livello 2, b3»; `board_css.html`: `t3dCoords`/
+  `t3dDecorate` + stile dei quadranti (tinte, stacco, etichetta con fondo),
+  coordinate a-d/1-4 ripetute; `watch.html` usa gli stessi quadranti.
+- **GIF/PNG**: layout `"quadrants"` dichiarato dal gioco (`board_layout`) →
+  stacco fra i livelli, tinte, linee ed etichette (prima: simboli su fondo
+  uniforme, illeggibile su 8×8).
+- **i18n**: 4 stringhe nuove nel .po (a mano) + .mo ricompilato con msgfmt.
+- **Doc**: MANUAL (sezione Filetto 3D), README (otto giochi, tabella, stack,
+  struttura), ASIS (voce), TODO (seguiti: 3D per spettatori, scacchi/dama,
+  isolare un livello; compressione degli statici), MEMORY (ADR-022 + traguardo).
+
+**Verifica:** 352 test (**351 verdi + 1 saltato**: stockfish assente in locale),
+17 nuovi (motore 12, backend 2 con GIF, frontend 3); ruff e msgfmt puliti.
+**End-to-end in Chrome headless** (WebGL software SwiftShader, profilo isolato,
+backend/frontend su porte 8765/8766 con DB usa e getta) via DevTools Protocol:
+clic nella scena su L4:b2 → mossa registrata → risposta dell'IA; PagSu/PagGiù e
+frecce spostano il fuoco con l'etichetta giusta; interruttore 3D↔piani; partita
+vinta con asta sulla diagonale; pagina spettatore; telefono 390 px senza
+scorrimento orizzontale (prima correzione: la tela sforava con `92vw`, ora
+`calc(100vw - 80px)` come `fitCellPx`). Unico messaggio in console: il 404 del
+favicon, preesistente.
+
 ## 2026-11-15 — Verifica dello stato e pulizia del repository
 
 **Richiesta (utente):** leggere la documentazione e verificare le attività da

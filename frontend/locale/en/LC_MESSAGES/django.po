@@ -2580,3 +2580,26 @@ msgstr "Click a square to predict where the next move will land."
 #: web/templates/web/watch.html
 msgid "pronostici"
 msgstr "predictions"
+
+#: web/views.py
+msgid "livello"
+msgstr "level"
+
+#: web/templates/web/play.html
+msgid "Vista 3D"
+msgstr "3D view"
+
+#: web/templates/web/play.html
+msgid ""
+"Trascina per ruotare, rotella o due dita per lo zoom, clic su una cella per "
+"giocare."
+msgstr ""
+"Drag to rotate, scroll wheel or two fingers to zoom, click a cell to play."
+
+#: web/templates/web/play.html
+msgid ""
+"Livelli L1–L4 (L1 è il più basso). Da tastiera: frecce per muoversi, PagSu/"
+"PagGiù per cambiare livello."
+msgstr ""
+"Levels L1–L4 (L1 is the lowest). Keyboard: arrows to move, Page Up/Page Down "
+"to change level."

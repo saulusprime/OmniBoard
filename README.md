@@ -8,7 +8,7 @@
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://www.python.org/)
 [![Status](https://img.shields.io/badge/stato-in%20sviluppo%20attivo-brightgreen.svg)](#stato-del-progetto)
 
-> **Ultimo aggiornamento:** 2026-11-15 — *Sette giochi giocabili (con Othello e Gomoku); scacchi FIDE-completi con analisi/coach/puzzle; motori dedicati per scacchi, dama, Forza 4 e Gomoku; navigazione ad aree sul modello chess.com con home-cruscotto; gettoni (valuta virtuale) e heatmap dei pronostici; rating Elo con stagioni; Arena IA con tornei; interfaccia bilingue IT/EN e accessibile, lezioni comprese; 335 test.*
+> **Ultimo aggiornamento:** 2026-11-24 — *Otto giochi giocabili, fra cui il **Filetto 3D** con vista 3D nel browser (three.js); scacchi FIDE-completi con analisi/coach/puzzle; motori dedicati per scacchi, dama, Forza 4 e Gomoku; navigazione ad aree sul modello chess.com con home-cruscotto; gettoni (valuta virtuale) e heatmap dei pronostici; rating Elo con stagioni; Arena IA con tornei; interfaccia bilingue IT/EN e accessibile, lezioni comprese; 352 test.*
 
 ---
 
@@ -78,8 +78,9 @@ prospettiva, anche quelli con **nodi del caso** (dadi) come backgammon e ludo.
   diretta** per spettatori e **replay animato** delle partite concluse.
 - 🎓 **Istruzione guidata** («Impara») con lezioni passo-passo e **TTS** multilingua.
 - 🖥️ **UI curata**: scacchiera da torneo con coordinate, drag&drop, temi, rotazione,
-  pezzi catturati; **responsive mobile**; **accessibile** (tastiera + ARIA); **bilingue
-  IT/EN** su tutto lo stack (backend compreso).
+  pezzi catturati; **vista 3D** WebGL per il Filetto 3D (strato visivo sopra la griglia
+  accessibile, che resta la fonte di verità); **responsive mobile**; **accessibile**
+  (tastiera + ARIA); **bilingue IT/EN** su tutto lo stack (backend compreso).
 - 🛠️ **Tutto parametrizzabile** dall'interfaccia **super admin** (protetta da token).
 - 🔓 **Open source** con licenza [MIT](./LICENCE.md).
 
@@ -94,6 +95,7 @@ prospettiva, anche quelli con **nodi del caso** (dadi) come backgammon e ludo.
 | Backgammon   | Con nodi del caso 🎲  | ✅ Giocabile (umano e IA; il server tira i dadi) |
 | Othello      | Deterministico       | ✅ Giocabile (umano e IA; passo automatico) |
 | Gomoku       | Deterministico       | ✅ Giocabile (umano e IA; motore dedicato) |
+| Filetto 3D   | Deterministico       | ✅ Giocabile (umano e IA; cubo 4×4×4, vista 3D + vista a piani) |
 
 I giochi più semplici (tris, forza 4, dama) servono a validare le primitive del motore prima
 di affrontare la complessità degli scacchi. Le regole di ciascun gioco sono documentate in
@@ -160,7 +162,7 @@ La piattaforma è organizzata in tre livelli logici più il database:
 
 | Livello        | Tecnologia                                  |
 |----------------|---------------------------------------------|
-| Frontend/web   | **Django** (template + JS/Canvas per la scacchiera) |
+| Frontend/web   | **Django** (template + JS; vista 3D con **three.js** vendorizzato) |
 | API/backend    | **FastAPI** (REST; tempo reale via polling) |
 | Motore         | **Python** puro (nessuna dipendenza da framework) |
 | Persistenza    | **SQLite** (sviluppo) · **PostgreSQL** (produzione, da provare) |
@@ -189,6 +191,7 @@ OmniBoard/
 │   ├── backgammon/      # Backgammon: primo gioco stocastico (nodi del caso)
 │   ├── othello/         # Othello: regole con passo automatico + euristica posizionale
 │   ├── gomoku/          # Gomoku: regole + motore dedicato sui candidati (engine.py)
+│   ├── tictactoe3d/     # Filetto 3D: geometria del cubo (76 linee) + motore delle minacce
 │   ├── draughts/        # Dama italiana: regole FID + motore dedicato (engine.py)
 │   ├── chess/           # Scacchi:
 │   │   ├── game.py      #   regole (classe Chess)
@@ -225,6 +228,7 @@ OmniBoard/
 └── frontend/            # progetto Django (presentazione, nessun DB proprio)
     ├── omniboard_web/     # settings, urls, wsgi/asgi
     └── web/             # views, forms, api_client (HTTP→backend), templates
+        └── static/web/  # board3d/ (vista 3D) + vendor/three-0.187.0/ (v. VENDOR.md)
 ```
 
 Convenzione del motore: **una directory per gioco** (`engine/<gioco>/`), le parti comuni in
@@ -286,17 +290,18 @@ Configurazione tramite `.env` (vedi `.env.example`).
 
 ## Stato del progetto
 
-🟢 **Sette giochi giocabili, piattaforma completa in sviluppo attivo.** Backend FastAPI e
+🟢 **Otto giochi giocabili, piattaforma completa in sviluppo attivo.** Backend FastAPI e
 frontend Django girano end-to-end: autenticazione con approvazione del super admin, partite
 in locale e **a distanza** (sfide come inviti, notifiche, spettatori e replay animato),
-sette giochi (Tris, Forza 4, Dama italiana, Scacchi, Backgammon, Othello, Gomoku),
+otto giochi (Tris, Forza 4, Dama italiana, Scacchi, Backgammon, Othello, Gomoku,
+Filetto 3D con vista 3D nel browser),
 quattro tipi di
 avversario con ripiego locale, analisi e coaching per gli scacchi, puzzle, rating Elo con
 stagioni, Arena IA, tornei fra giocatori e sfide di gruppo a squadre, statistiche avanzate
 (quattro aspetti, sottocategorie tattiche, confronto coi pari fascia), **navigazione ad
 aree** sul modello chess.com (Gioca/Puzzle/Impara/Guarda/Community, home-cruscotto),
 interfaccia **bilingue IT/EN** (contenuti delle lezioni compresi), **accessibile** e
-**responsive**. Suite di **335 test**
+**responsive**. Suite di **352 test**
 (motore + backend + frontend) eseguita a ogni passo e in **CI** su GitHub Actions; schema
 DB governato da migrazioni Alembic (0001…0014). Il backlog vivo è in [TODO.md](./TODO.md);
 le voci realizzate in [ASIS.md](./ASIS.md); lo storico dei lavori in [HANDOFF.md](./HANDOFF.md).

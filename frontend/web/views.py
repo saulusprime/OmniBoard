@@ -1057,6 +1057,8 @@ def _play_ui_strings():
         "row": _("riga"),
         "column": _("colonna"),
         "drop_col": _("Gioca nella colonna"),
+        # Filetto 3D: le celle si chiamano "livello 2, b3" (come la notazione L2:b3).
+        "level": _("livello"),
         # Forza 4: i lati per gli screen reader sono i colori dei dischi.
         "c4_red": _("pedina rossa"),
         "c4_yellow": _("pedina gialla"),
