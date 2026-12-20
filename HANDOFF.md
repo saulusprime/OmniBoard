@@ -3,6 +3,25 @@
 > Registro cronologico di tutte le sessioni e delle operazioni compiute.
 > **La voce più recente è in cima.** Ogni voce descrive contesto, decisioni e modifiche.
 
+## 2026-12-20 — Ripresa e chiusura: stato del repository
+
+**Richiesta (utente):** controllare dove si era fermata la sessione precedente; poi
+chiudere («lavoreremo un altro giorno»).
+
+**Stato verificato:** albero pulito, `main` = `origin/main`; il Filetto 3D è nel
+commit `66027d6` (25/11), **CI verde** (run 45558452453). Nessun commit dopo.
+
+**Da riprendere — Dependabot in pausa:** le **5 PR pip** del 2026-08-09 (#9–#13:
+anthropic 0.120.2, fastapi 0.141.1, alembic 1.19.0, python-dotenv 1.2.2, ruff
+0.16.1) sono ancora aperte e le esecuzioni settimanali di Dependabot si fermano al
+**2026-11-01**. Spiegazione probabile (non verificata sulla pagina delle
+impostazioni): la pausa automatica di GitHub dopo 90 giorni con PR Dependabot
+aperte e mai toccate — in pausa non apre nuove PR e non ribasa quelle esistenti.
+Riparte con una qualunque interazione (merge, chiusura, comando `@dependabot`).
+Piano proposto: ribasare le 5 PR, attendere la CI di ciascuna, unire quelle verdi
+(resta da provare una chiamata reale col client anthropic aggiornato).
+Fonte: docs.github.com, «Dependabot update pull requests no longer generated».
+
 ## 2026-11-24 — Filetto 3D (4×4×4) con vista 3D nel browser (ottavo gioco)
 
 **Richiesta (utente):** ragionare su grafica più ricca e 3D nel browser (dopo aver
